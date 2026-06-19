@@ -1,0 +1,156 @@
+# RubricLab — Agent Eval Studio
+
+> **Stop guessing if your new prompt is actually better.** RubricLab is a self-hostable web studio for evaluating LLM agents with deterministic rubrics, LLM-as-judge scoring, and side-by-side run diffs.
+
+---
+
+## Why evals are the real bottleneck
+
+Everyone building agents hits the same wall: *"Is my new prompt actually better, or did I just cherry-pick three examples?"*
+
+Existing tools are either CLI-only (Promptfoo, Inspect), SaaS-locked (Braintrust, LangSmith), or framework-coupled (LangGraph evals). RubricLab is **local-first, framework-agnostic**, and built around the agent loop — not just single-shot prompt grading. Traces are first-class objects. Diffs show exactly which cases flipped and why.
+
+---
+
+## What works now (M1)
+
+The repository is a functional monorepo scaffold. Nothing beyond infrastructure is implemented yet.
+
+| Area | Status |
+|---|---|
+| `apps/api` — FastAPI skeleton, `/health` endpoint, `tests/test_health.py` | live |
+| `apps/web` — Next.js 14 + TypeScript + Tailwind scaffold | live |
+| Python tooling — Ruff, Black, mypy configured in `pyproject.toml` | live |
+| JS tooling — ESLint + Prettier configured in `apps/web/` | live |
+| Pre-commit hooks — Ruff, Black, mypy, Prettier run on every commit | live |
+| MIT license, `.gitignore` | live |
+| Eval runner, rubric scorer, LLM judge, agent adapter, database | not yet built |
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI[Next.js UI] -->|REST + SSE| API[FastAPI]
+    API --> Runner[Eval Runner]
+    Runner --> Agent[Agent Adapter]
+    Agent --> Claude[(Anthropic API)]
+    Runner --> Scorer[Rubric Scorer]
+    Runner --> Judge[LLM Judge]
+    Judge --> Claude
+    Runner --> DB[(SQLite)]
+    API --> DB
+    UI -->|diff view| DB
+```
+
+---
+
+## Tech stack
+
+| Layer | Technology | Why |
+|---|---|---|
+| Web UI | Next.js 14 + TypeScript + Tailwind | Fast iteration, great DX |
+| API | FastAPI + Python 3.11 | Async-native, auto OpenAPI docs |
+| ORM / Schema | SQLModel | Pydantic models + SQL schema in one place |
+| Database | SQLite | Zero-infrastructure, local-first |
+| LLM | Anthropic Claude (via SDK) | Structured output for judge verdicts |
+| Lint / Format | Ruff + Black + mypy | Fast, strict Python toolchain |
+| JS Tooling | ESLint + Prettier | Consistent formatting |
+
+---
+
+## Quick start
+
+### API
+
+```bash
+cd apps/api
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env             # add your ANTHROPIC_API_KEY
+uvicorn main:app --reload
+# → http://localhost:8000/docs
+```
+
+### Web UI
+
+```bash
+cd apps/web
+npm install
+npm run dev
+# → http://localhost:3000
+```
+
+### Pre-commit hooks (dev)
+
+```bash
+pip install pre-commit
+pre-commit install
+```
+
+---
+
+## Register a new agent (planned API — not yet implemented)
+
+> These modules will be built in M3–M4. The snippet below shows the intended interface.
+
+```python
+# agents/my_agent.py
+from rubriclab.adapter import AgentResult, Trace, ToolCall
+
+async def agent(input: str) -> AgentResult:
+    # call your LLM / tool loop here
+    return AgentResult(
+        output="42",
+        trace=Trace(
+            steps=[
+                ToolCall(name="calculator", args={"expr": input}, result="42")
+            ],
+            total_tokens=128,
+            latency_ms=340,
+        ),
+    )
+```
+
+```python
+# suites/math_suite.py
+from rubriclab.suite import Suite, Case, Rubric
+
+suite = Suite(
+    name="calculator-tools",
+    cases=[
+        Case(
+            input="What is 6 * 7?",
+            rubrics=[
+                Rubric(type="contains", value="42"),
+                Rubric(type="tool_was_called", value="calculator"),
+            ],
+        ),
+    ],
+)
+```
+
+---
+
+## Roadmap
+
+| Milestone | Description | Status |
+|---|---|---|
+| M1 | Scaffold + README | ✅ Done |
+| M2 | SQLModel schema + DB migrations | Coming soon |
+| M3 | Agent adapter protocol + two example agents | Coming soon |
+| M4 | Rubric scorer (deterministic checks) | Coming soon |
+| M5 | LLM-as-judge with structured Pydantic output | Coming soon |
+| M6 | Eval runner + SSE streaming | Coming soon |
+| M7 | Web UI: suites browser + run launcher | Coming soon |
+| M8 | Live run view with streaming traces | Coming soon |
+| M9 | Run-vs-run diff view | Coming soon |
+| M10 | Demo data + polish | Coming soon |
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE).
