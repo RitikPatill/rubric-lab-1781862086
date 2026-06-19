@@ -12,9 +12,9 @@ Existing tools are either CLI-only (Promptfoo, Inspect), SaaS-locked (Braintrust
 
 ---
 
-## What works now (M1)
+## What works now (M2)
 
-The repository is a functional monorepo scaffold. Nothing beyond infrastructure is implemented yet.
+The repository has a working API scaffold and a fully tested database layer.
 
 | Area | Status |
 |---|---|
@@ -24,7 +24,11 @@ The repository is a functional monorepo scaffold. Nothing beyond infrastructure 
 | JS tooling — ESLint + Prettier configured in `apps/web/` | live |
 | Pre-commit hooks — Ruff, Black, mypy, Prettier run on every commit | live |
 | MIT license, `.gitignore` | live |
-| Eval runner, rubric scorer, LLM judge, agent adapter, database | not yet built |
+| `apps/api/db/models.py` — SQLModel tables: `Suite`, `TestCase`, `Run`, `CaseResult`, `Trace`, `JudgeVerdict` | live |
+| `apps/api/db/repository.py` — create / list / get / update for all entities | live |
+| `apps/api/db/database.py` — engine factory + `create_db_and_tables()` (no Alembic) | live |
+| `apps/api/tests/test_store.py` — pytest coverage for the full store layer | live |
+| Eval runner, rubric scorer, LLM judge, agent adapter | not yet built |
 
 ---
 
@@ -139,7 +143,7 @@ suite = Suite(
 | Milestone | Description | Status |
 |---|---|---|
 | M1 | Scaffold + README | ✅ Done |
-| M2 | SQLModel schema + DB migrations | Coming soon |
+| M2 | SQLModel schema + DB migrations | ✅ Done |
 | M3 | Agent adapter protocol + two example agents | Coming soon |
 | M4 | Rubric scorer (deterministic checks) | Coming soon |
 | M5 | LLM-as-judge with structured Pydantic output | Coming soon |
