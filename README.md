@@ -12,9 +12,9 @@ Existing tools are either CLI-only (Promptfoo, Inspect), SaaS-locked (Braintrust
 
 ---
 
-## What works now (M2)
+## What works now (M3)
 
-The repository has a working API scaffold and a fully tested database layer.
+The repository has a working API scaffold, a fully tested database layer, and a complete agent adapter + eval runner.
 
 | Area | Status |
 |---|---|
@@ -28,7 +28,13 @@ The repository has a working API scaffold and a fully tested database layer.
 | `apps/api/db/repository.py` — create / list / get / update for all entities | live |
 | `apps/api/db/database.py` — engine factory + `create_db_and_tables()` (no Alembic) | live |
 | `apps/api/tests/test_store.py` — pytest coverage for the full store layer | live |
-| Eval runner, rubric scorer, LLM judge, agent adapter | not yet built |
+| `apps/api/agents/protocol.py` — `AgentProtocol`, `AgentResult`, `AgentInput`, `TraceStep` | live |
+| `apps/api/agents/calculator.py` — `CalculatorAgent` using Claude tool-use loop | live |
+| `apps/api/agents/rag.py` — `RagAgent` with Jaccard retrieval + Claude generation | live |
+| `apps/api/runner/eval_runner.py` — `EvalRunner` that iterates a suite, invokes the agent, captures latency/tokens/cost per case, persists `CaseResult` + `Trace` | live |
+| `apps/api/tests/test_agents.py` — agent protocol + both reference agents (mocked) | live |
+| `apps/api/tests/test_runner.py` — runner happy path, error isolation, trace field persistence | live |
+| Rubric scorer, LLM judge | not yet built |
 
 ---
 
@@ -96,44 +102,51 @@ pre-commit install
 
 ---
 
-## Register a new agent (planned API — not yet implemented)
+## Register a new agent
 
-> These modules will be built in M3–M4. The snippet below shows the intended interface.
+Implement the `AgentProtocol` — just an async callable that accepts `AgentInput` and returns `AgentResult`:
 
 ```python
-# agents/my_agent.py
-from rubriclab.adapter import AgentResult, Trace, ToolCall
+# apps/api/agents/my_agent.py
+import json
+from agents.protocol import AgentInput, AgentResult, TraceStep
 
-async def agent(input: str) -> AgentResult:
-    # call your LLM / tool loop here
-    return AgentResult(
-        output="42",
-        trace=Trace(
-            steps=[
-                ToolCall(name="calculator", args={"expr": input}, result="42")
+class MyAgent:
+    async def __call__(self, agent_input: AgentInput) -> AgentResult:
+        question = agent_input.input["question"]
+        # ... call your LLM / tools here ...
+        return AgentResult(
+            output=json.dumps({"answer": "42"}),
+            trace=[
+                TraceStep(
+                    kind="llm_call",
+                    payload={"model": "claude-3-5-haiku-20241022"},
+                    tokens_input=128,
+                    tokens_output=16,
+                    cost_usd=0.000008,
+                )
             ],
-            total_tokens=128,
-            latency_ms=340,
-        ),
-    )
+        )
 ```
 
-```python
-# suites/math_suite.py
-from rubriclab.suite import Suite, Case, Rubric
+Then run it against a suite:
 
-suite = Suite(
-    name="calculator-tools",
-    cases=[
-        Case(
-            input="What is 6 * 7?",
-            rubrics=[
-                Rubric(type="contains", value="42"),
-                Rubric(type="tool_was_called", value="calculator"),
-            ],
-        ),
-    ],
-)
+```python
+import asyncio
+from sqlmodel import Session
+from db.database import get_engine, create_db_and_tables
+from runner.eval_runner import EvalRunner
+
+engine = get_engine()
+create_db_and_tables(engine)
+
+async def main():
+    with Session(engine) as session:
+        runner = EvalRunner(agent=MyAgent(), session=session)
+        finished_run = await runner.run_suite(run_id=1)
+        print(finished_run.status)  # "done"
+
+asyncio.run(main())
 ```
 
 ---
@@ -144,7 +157,7 @@ suite = Suite(
 |---|---|---|
 | M1 | Scaffold + README | ✅ Done |
 | M2 | SQLModel schema + DB migrations | ✅ Done |
-| M3 | Agent adapter protocol + two example agents | Coming soon |
+| M3 | Agent adapter protocol + two example agents + EvalRunner | ✅ Done |
 | M4 | Rubric scorer (deterministic checks) | Coming soon |
 | M5 | LLM-as-judge with structured Pydantic output | Coming soon |
 | M6 | Eval runner + SSE streaming | Coming soon |
