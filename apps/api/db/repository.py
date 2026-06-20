@@ -35,8 +35,9 @@ def create_test_case(
     input: str,
     expected: Optional[str] = None,
     tags: Optional[str] = None,
+    rubric: Optional[str] = None,
 ) -> TestCase:
-    case = TestCase(suite_id=suite_id, input=input, expected=expected, tags=tags)
+    case = TestCase(suite_id=suite_id, input=input, expected=expected, tags=tags, rubric=rubric)
     session.add(case)
     session.commit()
     session.refresh(case)

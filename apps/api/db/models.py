@@ -20,6 +20,10 @@ class TestCase(SQLModel, table=True):
     input: str  # serialized JSON
     expected: Optional[str] = Field(default=None)  # serialized JSON, nullable
     tags: Optional[str] = Field(default=None)  # comma-separated
+    # JSON array of AnyCheck configs (scorer.checks.AnyCheck discriminated union).
+    # Nullable; rows without a rubric are scored as passed=True by evaluate_rubric.
+    # NOTE: if you have an existing rubriclab.db, delete it and let create_all() recreate it.
+    rubric: Optional[str] = Field(default=None)
 
 
 class Run(SQLModel, table=True):

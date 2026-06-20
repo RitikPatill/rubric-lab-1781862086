@@ -12,9 +12,9 @@ Existing tools are either CLI-only (Promptfoo, Inspect), SaaS-locked (Braintrust
 
 ---
 
-## What works now (M3)
+## What works now (M4)
 
-The repository has a working API scaffold, a fully tested database layer, and a complete agent adapter + eval runner.
+The repository has a working API scaffold, a fully tested database layer, a complete agent adapter + eval runner, and a deterministic rubric scoring engine.
 
 | Area | Status |
 |---|---|
@@ -34,7 +34,9 @@ The repository has a working API scaffold, a fully tested database layer, and a 
 | `apps/api/runner/eval_runner.py` — `EvalRunner` that iterates a suite, invokes the agent, captures latency/tokens/cost per case, persists `CaseResult` + `Trace` | live |
 | `apps/api/tests/test_agents.py` — agent protocol + both reference agents (mocked) | live |
 | `apps/api/tests/test_runner.py` — runner happy path, error isolation, trace field persistence | live |
-| Rubric scorer, LLM judge | not yet built |
+| `apps/api/scorer/` — rubric scoring engine: `contains`, `regex_match`, `json_schema`, `tool_was_called`, `output_length_between` checks; `evaluate_rubric()` aggregates to 0–1 score; integrated into `EvalRunner` | live |
+| `apps/api/tests/test_scorer.py` — 22 tests covering all check types, `evaluate_rubric`, and EvalRunner integration | live |
+| LLM judge | not yet built |
 
 ---
 
@@ -151,6 +153,38 @@ asyncio.run(main())
 
 ---
 
+## Define a rubric for a test case
+
+Attach a JSON array of checks to any `TestCase.rubric` field. `EvalRunner` scores each case automatically after invoking the agent.
+
+```python
+import json
+from db.repository import create_test_case
+
+# Five built-in check types (all deterministic, no LLM needed):
+rubric = json.dumps([
+    {"type": "contains", "substring": "42", "case_sensitive": False},
+    {"type": "regex_match", "pattern": r"\d+"},
+    {"type": "json_schema", "schema_def": {
+        "type": "object",
+        "properties": {"answer": {"type": "string"}},
+        "required": ["answer"],
+    }},
+    {"type": "tool_was_called", "tool_name": "multiply"},
+    {"type": "output_length_between", "min_len": 1, "max_len": 500},
+])
+
+create_test_case(
+    session,
+    suite_id=suite.id,
+    input=json.dumps({"question": "What is 6 × 7?"}),
+    rubric=rubric,
+)
+# After EvalRunner.run_suite(): CaseResult.rubric_score == 1.0 if all checks pass
+```
+
+---
+
 ## Roadmap
 
 | Milestone | Description | Status |
@@ -158,7 +192,7 @@ asyncio.run(main())
 | M1 | Scaffold + README | ✅ Done |
 | M2 | SQLModel schema + DB migrations | ✅ Done |
 | M3 | Agent adapter protocol + two example agents + EvalRunner | ✅ Done |
-| M4 | Rubric scorer (deterministic checks) | Coming soon |
+| M4 | Rubric scorer (deterministic checks) | ✅ Done |
 | M5 | LLM-as-judge with structured Pydantic output | Coming soon |
 | M6 | Eval runner + SSE streaming | Coming soon |
 | M7 | Web UI: suites browser + run launcher | Coming soon |
