@@ -5,6 +5,8 @@ from datetime import datetime, timezone
 
 from sqlmodel import Session
 
+from pydantic import TypeAdapter
+
 from agents.protocol import AgentInput, AgentProtocol
 from db.models import CaseResult, Run, TestCase
 from db.repository import (
@@ -15,6 +17,7 @@ from db.repository import (
     update_case_result,
     update_run_status,
 )
+from scorer import AnyCheck, evaluate_rubric
 
 
 class EvalRunner:
@@ -74,11 +77,27 @@ class EvalRunner:
                     cost_usd=step.cost_usd,
                 )
 
+            rubric_score: float | None = None
+            rubric_details: str | None = None
+            passed: bool | None = None
+
+            if case.rubric:
+                raw_checks = json.loads(case.rubric)
+                _adapter = TypeAdapter(AnyCheck)
+                checks = [_adapter.validate_python(c) for c in raw_checks]
+                rr = evaluate_rubric(checks, result.output, result.trace)
+                rubric_score = rr.score
+                rubric_details = rr.model_dump_json()
+                passed = rr.passed
+
             case_result = update_case_result(
                 self._session,
                 case_result.id,
                 output=result.output,
                 error=result.error,
+                rubric_score=rubric_score,
+                rubric_details=rubric_details,
+                passed=passed,
             )
         except Exception as exc:
             assert case_result.id is not None
