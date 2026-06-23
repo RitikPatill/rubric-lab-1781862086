@@ -12,9 +12,9 @@ Existing tools are either CLI-only (Promptfoo, Inspect), SaaS-locked (Braintrust
 
 ---
 
-## What works now (M4)
+## What works now (M8)
 
-The repository has a working API scaffold, a fully tested database layer, a complete agent adapter + eval runner, and a deterministic rubric scoring engine.
+The repository has a working API scaffold, a fully tested database layer, a complete agent adapter + eval runner, a deterministic rubric scoring engine, and three pre-loaded example suites with a zero-config seed script.
 
 | Area | Status |
 |---|---|
@@ -31,12 +31,30 @@ The repository has a working API scaffold, a fully tested database layer, a comp
 | `apps/api/agents/protocol.py` — `AgentProtocol`, `AgentResult`, `AgentInput`, `TraceStep` | live |
 | `apps/api/agents/calculator.py` — `CalculatorAgent` using Claude tool-use loop | live |
 | `apps/api/agents/rag.py` — `RagAgent` with Jaccard retrieval + Claude generation | live |
+| `apps/api/agents/planner.py` — `PlannerAgent` single-shot step-by-step plan generator | live |
 | `apps/api/runner/eval_runner.py` — `EvalRunner` that iterates a suite, invokes the agent, captures latency/tokens/cost per case, persists `CaseResult` + `Trace` | live |
-| `apps/api/tests/test_agents.py` — agent protocol + both reference agents (mocked) | live |
+| `apps/api/tests/test_agents.py` — agent protocol + all three reference agents (mocked) | live |
 | `apps/api/tests/test_runner.py` — runner happy path, error isolation, trace field persistence | live |
 | `apps/api/scorer/` — rubric scoring engine: `contains`, `regex_match`, `json_schema`, `tool_was_called`, `output_length_between` checks; `evaluate_rubric()` aggregates to 0–1 score; integrated into `EvalRunner` | live |
 | `apps/api/tests/test_scorer.py` — 22 tests covering all check types, `evaluate_rubric`, and EvalRunner integration | live |
+| `apps/api/data/rag_faq_docs.json` — 10-document corpus for the RAG suite | live |
+| `apps/api/seed.py` — idempotent seed script: populates `rag-faq` (5 cases), `calculator-tools` (7 cases), `multi-step-planner` (5 cases) | live |
+| `apps/api/tests/test_seed.py` — seed idempotency, case counts, rubric JSON validity | live |
 | LLM judge | not yet built |
+
+---
+
+## Example suites
+
+Three suites ship with the seed data and run out of the box after `python seed.py`:
+
+| Suite | Agent | Cases | What it tests |
+|---|---|---|---|
+| `rag-faq` | `RagAgent` | 5 | Retrieval correctness: does the agent surface the right document and produce a grounded answer? |
+| `calculator-tools` | `CalculatorAgent` | 7 | Tool selection and arithmetic: does the agent call the right tool with the right arguments and return the correct result? |
+| `multi-step-planner` | `PlannerAgent` | 5 | Plan quality: does the agent produce a coherent, step-by-step plan for an open-ended task? (LLM-judge scoring pending M5) |
+
+Each suite stores per-case rubrics in the database. `EvalRunner` scores all deterministic checks automatically; `multi-step-planner` is pre-wired for LLM-judge integration once M5 ships.
 
 ---
 
@@ -82,6 +100,7 @@ python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env             # add your ANTHROPIC_API_KEY
+python seed.py                   # populate rag-faq, calculator-tools, multi-step-planner
 uvicorn main:app --reload
 # → http://localhost:8000/docs
 ```
@@ -196,7 +215,7 @@ create_test_case(
 | M5 | LLM-as-judge with structured Pydantic output | Coming soon |
 | M6 | Eval runner + SSE streaming | Coming soon |
 | M7 | Web UI: suites browser + run launcher | Coming soon |
-| M8 | Live run view with streaming traces | Coming soon |
+| M8 | Example suites + seed data | ✅ Done |
 | M9 | Run-vs-run diff view | Coming soon |
 | M10 | Demo data + polish | Coming soon |
 

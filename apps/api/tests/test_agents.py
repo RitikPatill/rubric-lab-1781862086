@@ -1,4 +1,4 @@
-"""Tests for agent protocol, CalculatorAgent, and RagAgent."""
+"""Tests for agent protocol, CalculatorAgent, RagAgent, and PlannerAgent."""
 from __future__ import annotations
 
 import json
@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from agents.calculator import CalculatorAgent
+from agents.planner import PlannerAgent
 from agents.protocol import AgentInput, AgentProtocol
 from agents.rag import RagAgent, _score
 
@@ -153,3 +154,36 @@ def test_agent_protocol_isinstance():
     mock_client = MagicMock()
     assert isinstance(CalculatorAgent(client=mock_client), AgentProtocol)
     assert isinstance(RagAgent([], client=mock_client), AgentProtocol)
+
+
+# ---------------------------------------------------------------------------
+# PlannerAgent
+# ---------------------------------------------------------------------------
+
+async def test_planner_agent_returns_plan_json():
+    """Mock client returns plan text; output should be JSON with 'plan' key and one llm_call trace."""
+    mock_response = _make_response(
+        content=[_make_text_block("1. Step one\n2. Step two")],
+        stop_reason="end_turn",
+        input_tokens=20,
+        output_tokens=10,
+    )
+
+    mock_client = MagicMock()
+    mock_client.messages = MagicMock()
+    mock_client.messages.create = AsyncMock(return_value=mock_response)
+
+    agent = PlannerAgent(client=mock_client)
+    result = await agent(AgentInput(input={"question": "Build a REST API"}))
+
+    parsed = json.loads(result.output)
+    assert "plan" in parsed
+    assert "Step" in parsed["plan"]
+
+    assert len(result.trace) == 1
+    assert result.trace[0].kind == "llm_call"
+
+
+def test_planner_agent_protocol_isinstance():
+    mock_client = MagicMock()
+    assert isinstance(PlannerAgent(client=mock_client), AgentProtocol)

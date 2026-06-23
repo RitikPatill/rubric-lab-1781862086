@@ -1,0 +1,12 @@
+[
+  {"id": "doc01", "text": "The capital of France is Paris, known as the City of Light."},
+  {"id": "doc02", "text": "Python was created by Guido van Rossum and first released in 1991."},
+  {"id": "doc03", "text": "DNA stands for Deoxyribonucleic Acid, the molecule that carries genetic information."},
+  {"id": "doc04", "text": "Water boils at 100 degrees Celsius (212 degrees Fahrenheit) at standard atmospheric pressure."},
+  {"id": "doc05", "text": "The adult human body has 206 bones, which provide structure and protect internal organs."},
+  {"id": "doc06", "text": "Albert Einstein published the general theory of relativity in 1915, revolutionizing our understanding of gravity."},
+  {"id": "doc07", "text": "The Amazon River in South America is the largest river by discharge volume of water in the world."},
+  {"id": "doc08", "text": "William Shakespeare wrote 37 plays and 154 sonnets during his lifetime in Elizabethan England."},
+  {"id": "doc09", "text": "Mount Everest is the highest mountain on Earth, standing at 8848 meters above sea level."},
+  {"id": "doc10", "text": "The speed of light in a vacuum is approximately 299,792,458 meters per second, often denoted as c."}
+]
