@@ -2,6 +2,8 @@
 
 > **Stop guessing if your new prompt is actually better.** RubricLab is a self-hostable web studio for evaluating LLM agents with deterministic rubrics, LLM-as-judge scoring, and side-by-side run diffs.
 
+![Diff view screenshot](docs/screenshot.png)
+
 ---
 
 ## Why evals are the real bottleneck
@@ -12,7 +14,7 @@ Existing tools are either CLI-only (Promptfoo, Inspect), SaaS-locked (Braintrust
 
 ---
 
-## What works now (M8)
+## What works now (M9)
 
 The repository has a working API scaffold, a fully tested database layer, a complete agent adapter + eval runner, a deterministic rubric scoring engine, and three pre-loaded example suites with a zero-config seed script.
 
@@ -40,7 +42,13 @@ The repository has a working API scaffold, a fully tested database layer, a comp
 | `apps/api/data/rag_faq_docs.json` — 10-document corpus for the RAG suite | live |
 | `apps/api/seed.py` — idempotent seed script: populates `rag-faq` (5 cases), `calculator-tools` (7 cases), `multi-step-planner` (5 cases) | live |
 | `apps/api/tests/test_seed.py` — seed idempotency, case counts, rubric JSON validity | live |
-| LLM judge | not yet built |
+| `apps/api/Dockerfile`, `apps/web/Dockerfile` — slim container images for API and web | live |
+| `docker-compose.yml` — one-command boot: seeds DB, starts API on `:8000` and web on `:3000` | live |
+| `apps/api/run_demo.py` — orchestrates a full eval run across all three suites and writes `docs/sample.db` | live |
+| `record_demo.sh` — wrapper script: loads env, installs deps, runs `run_demo.py`, prints score table | live |
+| `docs/screenshot.png` — diff view screenshot | live |
+| `docs/demo.gif` — animated walkthrough | live |
+| LLM judge | planned (M5) |
 
 ---
 
@@ -92,7 +100,25 @@ flowchart LR
 
 ## Quick start
 
-### API
+### Docker (recommended)
+
+```bash
+cp apps/api/.env.example apps/api/.env   # add your ANTHROPIC_API_KEY
+docker-compose up
+# → http://localhost:3000  (UI scaffold — full web UI planned for M7)
+# → http://localhost:8000/docs  (API docs — functional now)
+```
+
+### Demo script (no Docker)
+
+Runs all three suites end-to-end, prints a score table, and exports `docs/sample.db`:
+
+```bash
+cp apps/api/.env.example apps/api/.env   # add your ANTHROPIC_API_KEY
+bash record_demo.sh
+```
+
+### Manual setup
 
 ```bash
 cd apps/api
@@ -104,8 +130,6 @@ python seed.py                   # populate rag-faq, calculator-tools, multi-ste
 uvicorn main:app --reload
 # → http://localhost:8000/docs
 ```
-
-### Web UI
 
 ```bash
 cd apps/web
@@ -206,18 +230,20 @@ create_test_case(
 
 ## Roadmap
 
+Milestones were completed in order M1–M4, then M8–M9; M5–M7 are planned next.
+
 | Milestone | Description | Status |
 |---|---|---|
 | M1 | Scaffold + README | ✅ Done |
 | M2 | SQLModel schema + DB migrations | ✅ Done |
 | M3 | Agent adapter protocol + two example agents + EvalRunner | ✅ Done |
 | M4 | Rubric scorer (deterministic checks) | ✅ Done |
-| M5 | LLM-as-judge with structured Pydantic output | Coming soon |
-| M6 | Eval runner + SSE streaming | Coming soon |
-| M7 | Web UI: suites browser + run launcher | Coming soon |
 | M8 | Example suites + seed data | ✅ Done |
-| M9 | Run-vs-run diff view | Coming soon |
-| M10 | Demo data + polish | Coming soon |
+| M9 | Demo + screenshots | ✅ Done |
+| M5 | LLM-as-judge with structured Pydantic output | Planned |
+| M6 | Eval runner + SSE streaming | Planned |
+| M7 | Web UI: suites browser + run launcher | Planned |
+| M10 | Demo data + polish | Planned |
 
 ---
 
