@@ -1,5 +1,9 @@
 # RubricLab — Agent Eval Studio
 
+
+> **Video walkthrough:** https://youtu.be/7XYWWaUdoAM
+> **60-second overview:** https://youtu.be/svcgbE69pPs
+
 > Open-source web studio for evaluating LLM agents with rubric-based scoring, LLM-as-judge, and side-by-side run comparisons.
 
 <!-- TODO: replace with a 5-10 second demo gif. Record with ScreenToGif on
